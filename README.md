@@ -1,7 +1,9 @@
 # Vertical App Grid
 A GNOME Shell extension that turns the default horizontal app grid into a
-vertical one. App icon size and spacing can be customized in the extension
-preferences. The implementation is very basic, so drag-and-drop reordering and
-app folders are currently not supported.
+vertical one. Apps are grouped into sections from the folders configured in
+GNOME Settings, with ungrouped apps shown under Other Apps. Favorites can be
+hidden from the grid, and app ordering can be set to usage or alphabetical.
+Folder sections can be renamed inline, and apps can be dragged between folders
+or reordered within a section. App moves update GNOME's folder settings.
 
 ![Screenshot](assets/vertical-app-grid.png)

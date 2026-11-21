@@ -14,16 +14,12 @@
       <default>6</default>
     </key>
 
-    <key name="favorites-section" type="b">
+    <key name="hide-favorites" type="b">
       <default>true</default>
     </key>
 
     <key name="show-labels" type="b">
       <default>true</default>
-    </key>
-
-    <key name="favorites-sorting" type="s">
-      <default>'dash'</default>
     </key>
 
     <key name="icon-size" type="i">

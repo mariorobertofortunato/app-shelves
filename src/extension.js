@@ -21,10 +21,14 @@ export default class VerticalAppGridExtension extends Extension {
     // Add the vertical app display to the overview
     this._overviewControls = Main.overview._overview._controls;
     this._overviewLayoutManager = this._overviewControls.layout_manager;
+    this._originalAppDisplay = this._overviewControls.appDisplay;
 
     this._overviewControls.add_child(this._vertAppDisplay);
 
-    // Steal the layout of the original app display
+    // Hide the original actor, which otherwise remains visible at its last allocation
+    this._originalAppDisplay.hide();
+
+    // Use the vertical app display in the overview layout
     this._overviewLayoutManager._appDisplay = this._vertAppDisplay;
 
     this._injectionManager.overrideMethod(overviewControlsProto, '_updateAppDisplayVisibility', () => function (params = null) {
@@ -46,7 +50,7 @@ export default class VerticalAppGridExtension extends Extension {
 
       // Disable drag and drop on the original app grid to prevent internal
       // errors when rearranging app icons in the dash
-      extension._overviewControls.appDisplay._disconnectDnD();
+      extension._originalAppDisplay._disconnectDnD();
     });
 
     // Fade out the app display when the search becomes active
@@ -77,7 +81,8 @@ export default class VerticalAppGridExtension extends Extension {
   }
 
   disable() {
-    this._overviewLayoutManager._appDisplay = this._overviewControls.appDisplay;
+    this._overviewLayoutManager._appDisplay = this._originalAppDisplay;
+    this._originalAppDisplay.visible = this._vertAppDisplay.visible;
 
     this._overviewControls.remove_child(this._vertAppDisplay);
     this._injectionManager.clear();
@@ -91,5 +96,6 @@ export default class VerticalAppGridExtension extends Extension {
     this._injectionManager = null;
     this._overviewControls = null;
     this._overviewLayoutManager = null;
+    this._originalAppDisplay = null;
   }
 }

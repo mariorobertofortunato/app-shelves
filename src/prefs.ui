@@ -26,17 +26,9 @@
         </child>
 
         <child>
-          <object class="AdwComboRow" id="favorites-sorting">
-            <property name="title" translatable="yes">Favorites Sorting</property>
-            <property name="model">
-              <object class="GtkStringList">
-                <items>
-                  <item translatable="yes">As in Dash</item>
-                  <item translatable="yes">Most Used</item>
-                  <item translatable="yes">Alphabetical</item>
-                </items>
-              </object>
-            </property>
+          <object class="AdwSwitchRow" id="hide-favorites">
+            <property name="title" translatable="yes">Hide Favorites</property>
+            <property name="subtitle" translatable="yes">Don't show apps pinned to the dash in the app grid</property>
           </object>
         </child>
 
@@ -45,12 +37,6 @@
 
     <child>
       <object class="AdwPreferencesGroup">
-
-        <child>
-          <object class="AdwSwitchRow" id="favorites-section">
-            <property name="title" translatable="yes">Show Favorites Section</property>
-          </object>
-        </child>
 
         <child>
           <object class="AdwSwitchRow" id="show-labels">

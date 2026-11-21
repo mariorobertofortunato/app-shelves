@@ -16,7 +16,7 @@ export default class EssentialTweaksPreferences extends ExtensionPreferences {
     const properties = [
       ['animate-scroll', 'active'],
       ['columns', 'value'],
-      ['favorites-section', 'active'],
+      ['hide-favorites', 'active'],
       ['show-labels', 'active'],
       ['icon-size', 'value'],
       ['icon-spacing', 'value']
@@ -27,7 +27,6 @@ export default class EssentialTweaksPreferences extends ExtensionPreferences {
     });
 
     this._bindComboRow(builder, settings, 'app-sorting', ['usage', 'alphabetical']);
-    this._bindComboRow(builder, settings, 'favorites-sorting', ['dash', 'usage', 'alphabetical']);
   }
 
   _bindComboRow(builder, settings, key, values) {
