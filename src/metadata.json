@@ -1,15 +1,15 @@
 {
-  "description": "Turns the default horizontal app grid into a vertical one",
-  "gettext-domain": "vertical-app-grid@lublst.github.io",
-  "name": "Vertical App Grid",
-  "settings-schema": "org.gnome.shell.extensions.vertical-app-grid",
+  "description": "A fork of Vertical App Grid by Lukas Bleisteiner. App folders are always expanded as shelves so every app is visible at once. Upstream: https://github.com/lublst/gnome-vertical-app-grid",
+  "gettext-domain": "app-shelves@mariorobertofortunato.com",
+  "name": "App Shelves",
+  "settings-schema": "org.gnome.shell.extensions.app-shelves",
   "shell-version": [
     "48",
     "49",
     "50",
     "51"
   ],
-  "url": "https://github.com/lublst/gnome-vertical-app-grid",
-  "uuid": "vertical-app-grid@lublst.github.io",
+  "url": "https://github.com/mariorobertofortunato/app-shelves",
+  "uuid": "app-shelves@mariorobertofortunato.com",
   "version": 8
 }

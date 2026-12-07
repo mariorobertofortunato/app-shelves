@@ -6,12 +6,14 @@ for arg in "$@"; do
     [ "$arg" = "--bundle" ] && BUNDLE=1
 done
 
-NAME="vertical-app-grid"
-DOMAIN="lublst.github.io"
+NAME="app-shelves"
+DOMAIN="mariorobertofortunato.com"
 ZIP_NAME="$NAME@$DOMAIN.zip"
 
 echo ":: Compiling translations..."
 cd src
+
+find locale -type f -name "*.mo" -delete
 
 for po in po/*.po; do
     lang="$(basename "${po%.po}")"
@@ -21,7 +23,7 @@ for po in po/*.po; do
 done
 
 echo ":: Creating extension bundle..."
-zip -qr "$ZIP_NAME" . -x "po/*"
+zip -qr "$ZIP_NAME" . -x "po/*" "schemas/gschemas.compiled"
 
 if [ "$BUNDLE" -eq 1 ]; then
     mv "$ZIP_NAME" ..

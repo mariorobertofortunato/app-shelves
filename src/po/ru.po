@@ -21,7 +21,7 @@ msgid "Preferences"
 msgstr "Настройки"
 
 msgid "App Grid"
-msgstr "Настройка разделов"
+msgstr "Настройка полок"
 
 msgid "App Sorting"
 msgstr "Сортировка приложений"
@@ -38,8 +38,8 @@ msgstr "По алфавиту"
 msgid "As in Dash"
 msgstr "Как в Доке"
 
-msgid "Show Favorites Section"
-msgstr "Показывать раздел «Избранное»"
+msgid "Show Favorites Shelf"
+msgstr "Показывать полку «Избранное»"
 
 msgid "Smooth Scrolling"
 msgstr "Плавная прокрутка"

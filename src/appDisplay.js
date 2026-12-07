@@ -26,7 +26,7 @@ class VerticalAppDisplay extends St.Widget {
     this._laters = global.compositor.get_laters();
     this._folderSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.app-folders' });
     this._folderSettingsById = new Map();
-    this._sections = [];
+    this._shelves = [];
     this._navIcons = [];
     this._dragInProgress = false;
     this._redisplayPending = false;
@@ -200,10 +200,10 @@ class VerticalAppDisplay extends St.Widget {
       .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
     const assignedApps = new Set(favoriteAppIds);
-    const sections = [];
+    const shelves = [];
 
     if (favoriteApps.length > 0) {
-      sections.push({
+      shelves.push({
         name: _('Favorites'),
         entries: favoriteApps,
         icons: [],
@@ -211,7 +211,7 @@ class VerticalAppDisplay extends St.Widget {
       });
     }
 
-    sections.push(...folders.map(folder => {
+    shelves.push(...folders.map(folder => {
       const entries = [];
 
       apps.forEach(app => {
@@ -238,7 +238,7 @@ class VerticalAppDisplay extends St.Widget {
       };
     }));
 
-    sections.push({
+    shelves.push({
       name: _('Other Apps'),
       entries: apps.filter(app =>
         !favoriteAppIds.has(app.id) && !assignedApps.has(app.id)),
@@ -246,27 +246,27 @@ class VerticalAppDisplay extends St.Widget {
       isOther: true
     });
 
-    sections.forEach(section => {
-      section.icons = section.entries.map(entry =>
-        this._createAppIcon(entry.app, iconSize, showLabels, section));
+    shelves.forEach(shelf => {
+      shelf.icons = shelf.entries.map(entry =>
+        this._createAppIcon(entry.app, iconSize, showLabels, shelf));
     });
 
-    const visibleSections = sections.filter(section => section.icons.length > 0);
-    const hideOtherLabel = visibleSections.length === 1 && visibleSections[0].isOther;
+    const visibleShelves = shelves.filter(shelf => shelf.icons.length > 0);
+    const hideOtherLabel = visibleShelves.length === 1 && visibleShelves[0].isOther;
 
-    visibleSections.forEach(section => {
+    visibleShelves.forEach(shelf => {
       const layout = new VerticalLayout(this._settings);
       const view = new St.Viewport({ layout_manager: layout });
-      section.icons.forEach(icon => view.add_child(icon));
-      const label = section.isOther && hideOtherLabel
+      shelf.icons.forEach(icon => view.add_child(icon));
+      const label = shelf.isOther && hideOtherLabel
         ? null
         : new St.Label({
           style_class: 'search-statustext',
           reactive: true,
           can_focus: true,
-          text: section.name
+          text: shelf.name
         });
-      const dropDelegate = this._createSectionDropDelegate(section);
+      const dropDelegate = this._createShelfDropDelegate(shelf);
 
       view._delegate = dropDelegate;
       if (label) {
@@ -275,7 +275,7 @@ class VerticalAppDisplay extends St.Widget {
 
       label?.connect('button-press-event', (_actor, event) => {
         if (event.get_button() === Clutter.BUTTON_PRIMARY) {
-          this._beginRename(section);
+          this._beginRename(shelf);
           return Clutter.EVENT_STOP;
         }
 
@@ -287,11 +287,11 @@ class VerticalAppDisplay extends St.Widget {
       }
 
       this._scrollView.add_child(view);
-      this._sections.push(section);
-      section.label = label;
-      section.title = label;
-      section.view = view;
-      section.layout = layout;
+      this._shelves.push(shelf);
+      shelf.label = label;
+      shelf.title = label;
+      shelf.view = view;
+      shelf.layout = layout;
     });
 
     this._bottomPadding = new St.Widget({
@@ -299,37 +299,37 @@ class VerticalAppDisplay extends St.Widget {
     });
     this._scrollView.add_child(this._bottomPadding);
 
-    this._navIcons = this._sections.flatMap(section => section.icons);
+    this._navIcons = this._shelves.flatMap(shelf => shelf.icons);
     this._updateLabelMargins();
   }
 
-  _createAppIcon(app, iconSize, showLabels, section) {
+  _createAppIcon(app, iconSize, showLabels, shelf) {
     const appIcon = new AppDisplay.AppIcon(app, {
-      isDraggable: !section.isFavorites,
+      isDraggable: !shelf.isFavorites,
       showLabel: showLabels
     });
 
-    appIcon._gridSection = section;
+    appIcon._gridShelf = shelf;
     appIcon.handleDragOver = (source, _actor, x, y) =>
       this._handleIconDragOver(appIcon, source, x, y);
     appIcon.acceptDrop = (source, _actor, x, y) =>
-      this._acceptIconDrop(section, appIcon, source, x, y);
+      this._acceptIconDrop(shelf, appIcon, source, x, y);
     appIcon.icon.setIconSize(iconSize);
 
     return appIcon;
   }
 
-  _createSectionDropDelegate(section) {
+  _createShelfDropDelegate(shelf) {
     return {
-      handleDragOver: source => !section.isFavorites && this._canMoveApp(source)
+      handleDragOver: source => !shelf.isFavorites && this._canMoveApp(source)
         ? DND.DragMotionResult.MOVE_DROP
         : DND.DragMotionResult.NO_DROP,
       acceptDrop: source => {
-        if (section.isFavorites || !this._canMoveApp(source)) {
+        if (shelf.isFavorites || !this._canMoveApp(source)) {
           return false;
         }
 
-        return this._queueAppMove(source, section);
+        return this._queueAppMove(source, shelf);
       }
     };
   }
@@ -374,39 +374,39 @@ class VerticalAppDisplay extends St.Widget {
 
   _canMoveApp(source) {
     return source instanceof AppDisplay.AppIcon &&
-      source._gridSection !== undefined;
+      source._gridShelf !== undefined;
   }
 
   _handleIconDragOver(target, source, _x, _y) {
     if (!this._canMoveApp(source) || source === target ||
-        target._gridSection.isFavorites) {
+        target._gridShelf.isFavorites) {
       return DND.DragMotionResult.NO_DROP;
     }
 
     return DND.DragMotionResult.MOVE_DROP;
   }
 
-  _acceptIconDrop(section, target, source, x, y) {
+  _acceptIconDrop(shelf, target, source, x, y) {
     try {
-      if (section.isFavorites || !this._canMoveApp(source) || source === target) {
+      if (shelf.isFavorites || !this._canMoveApp(source) || source === target) {
         return false;
       }
 
       const insertAfter = y > target.height / 2 || x > target.width / 2;
-      return this._queueAppMove(source, section, target, insertAfter);
+      return this._queueAppMove(source, shelf, target, insertAfter);
     } catch {
       return false;
     }
   }
 
-  _queueAppMove(source, targetSection, targetIcon = null, insertAfter = true) {
+  _queueAppMove(source, targetShelf, targetIcon = null, insertAfter = true) {
     if (this._pendingDrop) {
       return false;
     }
 
     this._pendingDrop = {
       sourceId: source.id,
-      targetSectionId: targetSection.isOther ? null : targetSection.id,
+      targetShelfId: targetShelf.isOther ? null : targetShelf.id,
       targetIconId: targetIcon?.id ?? null,
       insertAfter
     };
@@ -447,45 +447,45 @@ class VerticalAppDisplay extends St.Widget {
       return;
     }
 
-    const targetSection = drop.targetSectionId
-      ? this._sections.find(section => section.id === drop.targetSectionId)
-      : this._sections.find(section => section.isOther);
+    const targetShelf = drop.targetShelfId
+      ? this._shelves.find(shelf => shelf.id === drop.targetShelfId)
+      : this._shelves.find(shelf => shelf.isOther);
     const targetIcon = drop.targetIconId
       ? this._navIcons.find(icon => icon.id === drop.targetIconId)
       : null;
 
-    if (!targetSection) {
+    if (!targetShelf) {
       return;
     }
 
     const insertAfter = drop.insertAfter;
-    const sourceSection = source._gridSection;
-    const sourceIndex = sourceSection.icons.indexOf(source);
+    const sourceShelf = source._gridShelf;
+    const sourceIndex = sourceShelf.icons.indexOf(source);
 
     if (sourceIndex === -1) {
       return;
     }
 
-    if (sourceSection === targetSection) {
-      if (sourceSection.isOther && targetIcon && source !== targetIcon) {
+    if (sourceShelf === targetShelf) {
+      if (sourceShelf.isOther && targetIcon && source !== targetIcon) {
         this._createFolder([targetIcon.id, source.id]);
         return;
       }
 
       let targetIndex = targetIcon
-        ? targetSection.icons.indexOf(targetIcon) + (insertAfter ? 1 : 0)
-        : targetSection.icons.length;
+        ? targetShelf.icons.indexOf(targetIcon) + (insertAfter ? 1 : 0)
+        : targetShelf.icons.length;
 
       if (targetIcon === source) {
         return;
       }
 
-      sourceSection.icons.splice(sourceIndex, 1);
+      sourceShelf.icons.splice(sourceIndex, 1);
       if (sourceIndex < targetIndex) {
         targetIndex--;
       }
-      sourceSection.icons.splice(targetIndex, 0, source);
-      sourceSection.view.set_child_at_index(source, targetIndex);
+      sourceShelf.icons.splice(targetIndex, 0, source);
+      sourceShelf.view.set_child_at_index(source, targetIndex);
       this._syncNavIcons();
 
       return;
@@ -501,7 +501,7 @@ class VerticalAppDisplay extends St.Widget {
         const folderApps = currentApps.filter(id => id !== appId);
         const excludedApps = currentExcludedApps.filter(id => id !== appId);
         const categories = settings.get_strv('categories');
-        const isTargetFolder = !targetSection.isOther && folderId === targetSection.id;
+        const isTargetFolder = !targetShelf.isOther && folderId === targetShelf.id;
 
         if (!isTargetFolder && categories.some(category => appCategories.includes(category))) {
           excludedApps.push(appId);
@@ -591,77 +591,77 @@ class VerticalAppDisplay extends St.Widget {
   }
 
   _syncNavIcons() {
-    this._navIcons = this._sections.flatMap(section => section.icons);
+    this._navIcons = this._shelves.flatMap(shelf => shelf.icons);
   }
 
-  _beginRename(section) {
-    if (section.isOther || section.isFavorites || !section.label || section.editing) {
+  _beginRename(shelf) {
+    if (shelf.isOther || shelf.isFavorites || !shelf.label || shelf.editing) {
       return;
     }
 
-    let entry = section.entry;
+    let entry = shelf.entry;
 
     if (!entry) {
       entry = new St.Entry({
         style_class: 'search-statustext',
-        text: section.name,
+        text: shelf.name,
         can_focus: true,
         reactive: true,
         x_expand: true
       });
 
-      entry.set_style(section.label.get_style());
-      section.view.get_parent().insert_child_above(entry, section.label);
+      entry.set_style(shelf.label.get_style());
+      shelf.view.get_parent().insert_child_above(entry, shelf.label);
 
-      section.entryKeyPressId = entry.clutter_text.connect('key-press-event', (_actor, event) => {
+      shelf.entryKeyPressId = entry.clutter_text.connect('key-press-event', (_actor, event) => {
         const key = event.get_key_symbol();
 
         if (key === Clutter.KEY_Return || key === Clutter.KEY_KP_Enter) {
-          this._finishRename(section, true, true);
+          this._finishRename(shelf, true, true);
           return Clutter.EVENT_STOP;
         }
 
         if (key === Clutter.KEY_Escape) {
-          this._finishRename(section, false, true);
+          this._finishRename(shelf, false, true);
           return Clutter.EVENT_STOP;
         }
 
         return Clutter.EVENT_PROPAGATE;
       });
 
-      section.entryActivateId = entry.clutter_text.connect('activate', () => {
-        this._finishRename(section, true);
+      shelf.entryActivateId = entry.clutter_text.connect('activate', () => {
+        this._finishRename(shelf, true);
       });
 
-      section.entry = entry;
+      shelf.entry = entry;
       entry.hide();
     } else {
-      entry.text = section.name;
+      entry.text = shelf.name;
     }
 
-    section.editing = true;
-    section.label.hide();
+    shelf.editing = true;
+    shelf.label.hide();
     entry.show();
     entry.grab_key_focus();
     entry.clutter_text.set_selection(0, -1);
   }
 
-  _finishRename(section, save, restoreFocus = false) {
-    if (!section.entry || !section.editing) {
+  _finishRename(shelf, save, restoreFocus = false) {
+    if (!shelf.entry || !shelf.editing) {
       return;
     }
 
-    const entry = section.entry;
+    const entry = shelf.entry;
     const name = entry.get_text().trim();
 
-    section.editing = false;
+    shelf.editing = false;
     entry.hide();
-    section.label?.show();
+    shelf.label?.show();
 
-    if (save && name.length > 0 && name !== section.name) {
+    if (save && name.length > 0 && name !== shelf.name) {
       try {
-        section.settings.set_string('name', name);
-        section.settings.set_boolean('translate', false);
+        shelf.settings.set_string('name', name);
+        shelf.settings.set_boolean('translate', false);
       } catch {
       }
       this._redisplay();
@@ -669,7 +669,7 @@ class VerticalAppDisplay extends St.Widget {
   }
 
   _cancelRenames() {
-    this._sections.forEach(section => this._finishRename(section, false));
+    this._shelves.forEach(shelf => this._finishRename(shelf, false));
   }
 
   _getFolderName(settings) {
@@ -739,7 +739,7 @@ class VerticalAppDisplay extends St.Widget {
           return;
         }
 
-        this._destroySections();
+        this._destroyShelves();
         this._addAppIcons();
 
         if (this._scrollView.opacity < 255) {
@@ -751,18 +751,18 @@ class VerticalAppDisplay extends St.Widget {
     this._animateRedisplay(rebuild);
   }
 
-  _destroySections() {
-    for (const section of this._sections) {
-      this._finishRename(section, false);
-      section.layout.destroy();
-      section.view.destroy_all_children();
-      section.view.destroy();
-      section.label?.destroy();
+  _destroyShelves() {
+    for (const shelf of this._shelves) {
+      this._finishRename(shelf, false);
+      shelf.layout.destroy();
+      shelf.view.destroy_all_children();
+      shelf.view.destroy();
+      shelf.label?.destroy();
 
-      if (section.entry) {
-        section.entry.hide();
-        section.entry.destroy();
-        section.entry = null;
+      if (shelf.entry) {
+        shelf.entry.hide();
+        shelf.entry.destroy();
+        shelf.entry = null;
       }
     }
 
@@ -771,7 +771,7 @@ class VerticalAppDisplay extends St.Widget {
       this._bottomPadding = null;
     }
 
-    this._sections = [];
+    this._shelves = [];
     this._navIcons = [];
   }
 
@@ -789,13 +789,13 @@ class VerticalAppDisplay extends St.Widget {
 
     let headerIndex = 0;
 
-    this._sections.forEach(section => {
-      if (!section.label) {
+    this._shelves.forEach(shelf => {
+      if (!shelf.label) {
         return;
       }
 
       const topMargin = headerIndex === 0 ? 0 : spacing * 2;
-      section.label.set_style(`margin: ${topMargin}px 0 ${spacing}px 0;`);
+      shelf.label.set_style(`margin: ${topMargin}px 0 ${spacing}px 0;`);
       headerIndex++;
     });
   }
@@ -858,42 +858,42 @@ class VerticalAppDisplay extends St.Widget {
       } else if (key === Clutter.KEY_Right) {
         targetIndex = index + 1;
       } else if (key === Clutter.KEY_Up || key === Clutter.KEY_Down) {
-        const sectionIndex = this._sections.findIndex(section =>
-          section.icons.includes(focused));
+        const shelfIndex = this._shelves.findIndex(shelf =>
+          shelf.icons.includes(focused));
 
-        if (sectionIndex === -1) {
+        if (shelfIndex === -1) {
           return undefined;
         }
 
-        const section = this._sections[sectionIndex];
-        const localIndex = section.icons.indexOf(focused);
+        const shelf = this._shelves[shelfIndex];
+        const localIndex = shelf.icons.indexOf(focused);
         const columns = this._settings.get_int('columns');
         const currentRow = Math.floor(localIndex / columns);
         const column = localIndex % columns;
-        let targetSectionIndex = sectionIndex;
+        let targetShelfIndex = shelfIndex;
         let targetRow = currentRow;
 
         if (key === Clutter.KEY_Down) {
-          if ((currentRow + 1) * columns < section.icons.length) {
+          if ((currentRow + 1) * columns < shelf.icons.length) {
             targetRow++;
-          } else if (sectionIndex < this._sections.length - 1) {
-            targetSectionIndex++;
+          } else if (shelfIndex < this._shelves.length - 1) {
+            targetShelfIndex++;
             targetRow = 0;
           } else {
             return undefined;
           }
         } else if (currentRow > 0) {
           targetRow--;
-        } else if (sectionIndex > 0) {
-          targetSectionIndex--;
+        } else if (shelfIndex > 0) {
+          targetShelfIndex--;
           targetRow = Math.floor(
-            (this._sections[targetSectionIndex].icons.length - 1) / columns
+            (this._shelves[targetShelfIndex].icons.length - 1) / columns
           );
         } else {
           return undefined;
         }
 
-        const targetIcons = this._sections[targetSectionIndex].icons;
+        const targetIcons = this._shelves[targetShelfIndex].icons;
         const targetRowStart = targetRow * columns;
         const targetRowLength = Math.min(columns, targetIcons.length - targetRowStart);
 
@@ -928,7 +928,7 @@ class VerticalAppDisplay extends St.Widget {
       this._laters.remove(this._dragEndLater);
     }
 
-    this._destroySections();
+    this._destroyShelves();
 
     super.destroy();
   }

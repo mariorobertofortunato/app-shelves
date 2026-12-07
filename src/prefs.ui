@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<interface domain="vertical-app-grid@lublst.github.io">
+<interface domain="app-shelves@mariorobertofortunato.com">
   <requires lib="gtk" version="4.0"/>
   <requires lib="adwaita" version="1.0"/>
 

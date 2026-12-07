@@ -38,7 +38,7 @@ msgstr "Alphabetisch"
 msgid "As in Dash"
 msgstr "Wie im Dash"
 
-msgid "Show Favorites Section"
+msgid "Show Favorites Shelf"
 msgstr "Favoriten anzeigen"
 
 msgid "Show App Labels"

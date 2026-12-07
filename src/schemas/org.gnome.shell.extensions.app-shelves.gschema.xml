@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.vertical-app-grid" path="/org/gnome/shell/extensions/vertical-app-grid/">
+  <schema id="org.gnome.shell.extensions.app-shelves" path="/org/gnome/shell/extensions/app-shelves/">
 
     <key name="animate-scroll" type="b">
       <default>true</default>

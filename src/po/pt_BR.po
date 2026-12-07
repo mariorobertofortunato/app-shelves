@@ -38,8 +38,8 @@ msgstr "Alfabética"
 msgid "As in Dash"
 msgstr "Como no Dash"
 
-msgid "Show Favorites Section"
-msgstr "Exibir seção de favoritos"
+msgid "Show Favorites Shelf"
+msgstr "Exibir prateleira de favoritos"
 
 msgid "Smooth Scrolling"
 msgstr "Rolagem suave"
